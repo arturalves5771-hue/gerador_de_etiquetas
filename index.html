@@ -89,6 +89,7 @@
         <div id="startNumGroup">
           <label for="startNum" class="block text-xs font-semibold text-gray-700 uppercase mb-1">1º Número</label>
           <input type="number" id="startNum" value="79697" class="w-full h-10 px-3 border border-gray-400 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold text-gray-800">
+          <button type="button" id="nextSequenceBtn" class="mt-1.5 w-full h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2 rounded shadow transition-colors">Próxima sequência</button>
         </div>
         <div>
           <label for="totalCount" class="block text-xs font-semibold text-gray-700 uppercase mb-1">Qtd. etiquetas</label>
@@ -147,6 +148,7 @@
     const rangeText = document.getElementById('rangeText');
     const dotExample = document.getElementById('dotExample');
     const printBtn = document.getElementById('printBtn');
+    const nextSequenceBtn = document.getElementById('nextSequenceBtn');
     const historyPanel = document.getElementById('historyPanel');
     const connectionStatus = document.getElementById('connectionStatus');
     const HISTORY_KEY = 'etiquetas_ultima_impressao';
@@ -236,38 +238,55 @@
       labelsGrid.innerHTML = out;
     }
     function registerAndPrint() {
-      if (savingPrint) return;
       const manual = labelModeSelect.value === 'manual';
       const inicio = Number.parseInt(startNumInput.value, 10);
       const quantidade = Number.parseInt(totalCountInput.value, 10);
-      if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 1000) { alert('A quantidade deve ser entre 1 e 1.000 etiquetas.'); totalCountInput.focus(); return; }
-      if (!manual && (!Number.isSafeInteger(inicio) || inicio <= 0)) { alert('Informe um primeiro número válido.'); startNumInput.focus(); return; }
-      savingPrint = true;
-      printBtn.disabled = true;
+      if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 1000) {
+        alert('A quantidade deve ser entre 1 e 1.000 etiquetas.');
+        totalCountInput.focus();
+        return;
+      }
+      if (!manual && (!Number.isSafeInteger(inicio) || inicio <= 0)) {
+        alert('Informe um primeiro número válido.');
+        startNumInput.focus();
+        return;
+      }
+      // Imprimir apenas reproduz as etiquetas que já estão na tela.
+      // Não grava histórico e não altera a numeração.
+      window.print();
+    }
+
+    function advanceSequence() {
+      if ( labelModeSelect.value === 'manual') return;
+      const inicio = Number.parseInt(startNumInput.value, 10);
+      const quantidade = Number.parseInt(totalCountInput.value, 10);
+      if (!Number.isSafeInteger(inicio) || inicio <= 0) {
+        alert('Informe um primeiro número válido.');
+        startNumInput.focus();
+        return;
+      }
+      if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 1000) {
+        alert('A quantidade deve ser entre 1 e 1.000 etiquetas.');
+        totalCountInput.focus();
+        return;
+      }
+      const ultimoNumero = inicio + quantidade - 1;
+      const record = {
+        ultimo_inicio: inicio,
+        ultimo_numero: ultimoNumero,
+        ultima_quantidade: quantidade,
+        ultima_impressao: new Date().toISOString()
+      };
       try {
-        if (manual) {
-          window.print();
-          return;
-        }
-        const record = {
-          ultimo_inicio: inicio,
-          ultimo_numero: inicio + quantidade - 1,
-          ultima_quantidade: quantidade,
-          ultima_impressao: new Date().toISOString()
-        };
         localStorage.setItem(HISTORY_KEY, JSON.stringify(record));
+        startNumInput.value = ultimoNumero + 1;
         showHistory(record);
-        startNumInput.value = record.ultimo_numero + 1;
         renderLabels();
-        connectionStatus.textContent = 'Sequência salva neste navegador. Abrindo a janela de impressão...';
-        window.print();
+        connectionStatus.textContent = 'Sequência avançada e salva neste navegador.';
       } catch (error) {
         console.error(error);
-        alert('Não foi possível salvar o histórico neste navegador. Verifique se o armazenamento local está habilitado.\n\nA impressão não foi iniciada.');
-        connectionStatus.textContent = 'Falha ao salvar o histórico local.';
-      } finally {
-        savingPrint = false;
-        printBtn.disabled = false;
+        alert('Não foi possível salvar a sequência neste navegador. O número não foi alterado.');
+        connectionStatus.textContent = 'Falha ao salvar a sequência local.';
       }
     }
     labelModeSelect.addEventListener('change', renderLabels);
@@ -276,6 +295,7 @@
     colCountSelect.addEventListener('change', renderLabels);
     formatDotCheckbox.addEventListener('change', renderLabels);
     printBtn.addEventListener('click', registerAndPrint);
+    nextSequenceBtn.addEventListener('click', advanceSequence);
     loadSavedPreferences();
     renderLabels();
     loadLocalSequence();
