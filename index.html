@@ -223,22 +223,19 @@
       dotExample.textContent = formatNumber(start || 79697, true);
       savePreferences();
       labelsGrid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      // Fluxo natural da grade: esquerda para direita e de cima para baixo.
+      // Assim, o menor número fica no canto superior esquerdo e os maiores
+      // avançam para a direita e depois para as linhas inferiores.
       labelsGrid.style.gridAutoFlow = 'row';
       let out = '';
       const total = Math.min(count, 1000);
-      const rows = Math.ceil(total / cols);
       for (let i = 0; i < total; i++) {
-        // Numeração automática: começa no alto à direita, desce a coluna
-        // e depois continua na coluna imediatamente à esquerda.
-        const position = manual
-          ? ''
-          : ' style="grid-column:' + (cols - Math.floor(i / rows)) + ';grid-row:' + ((i % rows) + 1) + ';"';
         if (manual) {
           out += '<div class="label-card-compact bg-white flex flex-col justify-between text-center px-1 py-1 leading-tight">' +
             '<span class="text-[10px] font-bold uppercase tracking-tighter text-black block">Prontuário SAME</span>' +
             '<span class="w-full text-left text-[11px] font-semibold text-black pl-0.5">Nº</span></div>';
         } else {
-          out += '<div class="label-card-compact bg-white flex flex-col justify-center items-center text-center p-0.5 leading-tight"' + position + '>' +
+          out += '<div class="label-card-compact bg-white flex flex-col justify-center items-center text-center p-0.5 leading-tight">' +
             '<span class="text-[10px] font-bold uppercase tracking-tighter text-black block">Prontuário SAME</span>' +
             '<span class="text-[15px] font-bold text-black tracking-tight">№ ' + formatNumber(start + i, useDot) + '</span></div>';
         }
